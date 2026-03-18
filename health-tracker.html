@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Tracker — DayDesk</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#edeae3;--surface:#fff;--surface2:#f0ede7;
+  --border:rgba(60,55,45,0.14);--border-med:rgba(60,55,45,0.22);
+  --text:#1a1814;--text2:#6b6660;--text3:#9c9690;
+  --accent:#2d5a3d;--accent-light:#e8f0ea;
+  --danger:#c0392b;--danger-light:#fdecea;
+  --warn:#b8860b;--warn-light:#fef9e8;
+  --radius:10px;--radius-sm:5px;
+  --shadow:0 1px 4px rgba(0,0,0,0.06)
+}
+[data-theme="dark"]{
+  --bg:#141210;--surface:#1e1b18;--surface2:#252118;
+  --border:rgba(255,255,255,0.08);--border-med:rgba(255,255,255,0.14);
+  --text:#f0ede7;--text2:#a09890;--text3:#6b6660;
+  --accent:#4a8c5f;--accent-light:#1a2e22;
+  --danger:#e05c4a;--danger-light:#2e1a14;
+  --shadow:0 1px 4px rgba(0,0,0,0.3)
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;transition:background 0.2s,color 0.2s}
+
+/* LANDING */
+#landing{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem}
+.landing-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);width:100%;max-width:420px;padding:2.5rem 2rem;text-align:center}
+.landing-brand{font-family:'DM Serif Display',serif;font-size:2rem;letter-spacing:-0.03em;color:var(--accent);margin-bottom:0.25rem}
+.landing-sub{font-size:12px;color:var(--text3);margin-bottom:0.4rem}
+.landing-tagline{font-size:13px;color:var(--text2);margin-bottom:1.5rem;line-height:1.6}
+.google-btn{display:inline-flex;align-items:center;gap:10px;padding:0.7rem 1.5rem;background:var(--surface);border:1px solid var(--border-med);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background 0.15s;color:var(--text);margin-bottom:0.75rem}
+.google-btn:hover{background:var(--surface2)}
+.landing-note{font-size:11px;color:var(--text3);line-height:1.6}
+.landing-features{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin:1.25rem 0;text-align:left}
+.lf{padding:0.65rem;background:var(--surface2);border-radius:var(--radius-sm)}
+.lf-icon{font-size:1.1rem;margin-bottom:0.15rem}
+.lf-title{font-weight:500;font-size:12px;margin-bottom:0.1rem}
+.lf-desc{font-size:11px;color:var(--text3)}
+
+/* APP */
+#app{display:none}
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;gap:0.6rem;height:42px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.nav-brand{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--accent);letter-spacing:-0.02em}
+.nav-sub{font-size:11px;color:var(--text3);margin-right:auto}
+.sync-pill{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);background:var(--surface2);padding:2px 8px;border-radius:99px}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.sdot.synced{background:var(--accent)}.sdot.syncing{background:var(--warn);animation:pulse 1s infinite}.sdot.error{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.uav{width:25px;height:25px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--accent);flex-shrink:0}
+main{padding:1.25rem 1.5rem;max-width:900px;margin:0 auto}
+
+/* TABS */
+.page-tabs{display:flex;gap:0;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;width:fit-content;margin-bottom:1.25rem}
+.page-tab{padding:0.4rem 1.25rem;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--text2);transition:all 0.15s;border-right:1px solid var(--border);background:var(--surface);font-weight:500}
+.page-tab:last-child{border-right:none}
+.page-tab.active{background:var(--accent);color:white}
+
+/* CARDS */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem 1.1rem;margin-bottom:0.75rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
+.card-label{font-size:10px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:0.07em;display:flex;align-items:center;gap:5px}
+.card-label-icon{font-size:14px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:4px;padding:0.35rem 0.8rem;border-radius:var(--radius-sm);border:1px solid var(--border-med);background:var(--surface);color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:white}.btn-primary:hover{background:#234830;color:white}
+.btn-sm{padding:0.2rem 0.55rem;font-size:11px}
+.btn-ghost{border-color:transparent;background:none;color:var(--text2)}.btn-ghost:hover{background:var(--surface2)}
+.btn-danger{border-color:transparent;background:none;color:var(--danger);font-size:11px}.btn-danger:hover{background:var(--danger-light)}
+
+/* FORMS */
+input[type="text"],input[type="number"],input[type="date"],input[type="time"],select,textarea{width:100%;padding:0.45rem 0.7rem;border:1px solid var(--border-med);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--surface)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,90,61,0.1)}
+label{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--text2);display:block;margin-bottom:0.3rem}
+
+/* MOOD */
+.mood-row{display:flex;gap:0.5rem;margin-top:0.3rem}
+.mood-btn{width:36px;height:36px;border-radius:50%;border:2px solid var(--border-med);background:var(--surface);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.mood-btn:hover{border-color:var(--accent);transform:scale(1.1)}
+.mood-btn.active{border-color:var(--accent);background:var(--accent-light);transform:scale(1.1)}
+
+/* WATER */
+.water-track{display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.3rem}
+.water-cup{width:32px;height:32px;border-radius:var(--radius-sm);border:2px solid var(--border-med);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.15s;position:relative}
+.water-cup.filled{background:#dbeafe;border-color:#3b82f6}
+.water-cup:hover{border-color:var(--accent)}
+
+/* HABITS */
+.habit-row{display:flex;align-items:center;gap:0.6rem;padding:0.4rem 0;border-bottom:1px solid var(--border)}
+.habit-row:last-child{border-bottom:none}
+.habit-check{width:20px;height:20px;border:2px solid var(--border-med);border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.habit-check.done{background:var(--accent);border-color:var(--accent)}
+.habit-check.done::after{content:'✓';color:white;font-size:10px;font-weight:700}
+.habit-name{flex:1;font-size:13px}
+.habit-streak{font-size:11px;color:var(--warn);font-weight:600}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;margin-bottom:0.75rem}
+.stat-card{background:var(--surface2);border-radius:var(--radius-sm);padding:0.75rem;text-align:center}
+.stat-val{font-family:'DM Serif Display',serif;font-size:1.6rem;letter-spacing:-0.02em;color:var(--text)}
+.stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-top:0.15rem;font-weight:600}
+.stat-sub{font-size:10px;color:var(--accent);margin-top:0.1rem;font-weight:500}
+
+/* WEEKLY CHART */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.4rem;margin-bottom:0.5rem}
+.day-col{text-align:center}
+.day-label{font-size:9px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.4rem}
+.day-dot{width:28px;height:28px;border-radius:50%;margin:0 auto 0.3rem;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid var(--border)}
+.day-dot.full{background:var(--accent);border-color:var(--accent);color:white}
+.day-dot.partial{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+.day-dot.empty{background:var(--surface2);color:var(--text3)}
+.day-dot.today{box-shadow:0 0 0 2px var(--accent)}
+.day-mood{font-size:14px;margin:0 auto 0.25rem;text-align:center}
+.day-sleep{font-size:9px;color:var(--text2);text-align:center}
+
+/* WEIGHT CHART */
+.weight-history{display:flex;flex-direction:column;gap:0.35rem}
+.weight-entry{display:flex;align-items:center;gap:0.75rem;padding:0.35rem 0;border-bottom:1px solid var(--border);font-size:12px}
+.weight-entry:last-child{border-bottom:none}
+.weight-date{color:var(--text3);min-width:70px}
+.weight-val{font-weight:600;font-size:14px;color:var(--text)}
+.weight-bar{flex:1;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.weight-fill{height:100%;background:var(--accent);border-radius:99px;transition:width 0.3s}
+.weight-diff{font-size:10px;font-weight:600;min-width:40px;text-align:right}
+
+/* DIET */
+.diet-item{display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0;border-bottom:1px solid var(--border);font-size:13px}
+.diet-item:last-child{border-bottom:none}
+.diet-meal{font-size:10px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.05em;min-width:60px}
+.diet-text{flex:1}
+.diet-cal{font-size:11px;color:var(--text3);white-space:nowrap}
+
+/* SLEEP QUALITY */
+.sleep-quality{display:flex;gap:0.4rem;margin-top:0.3rem}
+.sq-btn{padding:0.25rem 0.65rem;border:1px solid var(--border-med);border-radius:99px;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--text2);transition:all 0.15s;background:var(--surface)}
+.sq-btn.active{background:var(--accent);border-color:var(--accent);color:white}
+
+/* ADD HABIT */
+.add-habit-form{display:none;gap:0.4rem;margin-top:0.6rem;flex-wrap:wrap}
+.add-habit-form input{flex:1;min-width:140px}
+
+.loading{color:var(--text3);font-size:12px;display:flex;align-items:center;gap:6px;padding:0.35rem 0}
+.spinner{width:11px;height:11px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{font-size:12px;color:var(--text3)}
+.saved-hint{font-size:10px;color:var(--accent);height:14px;margin-top:0.2rem}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem}
+.footer-copy{text-align:center;font-size:11px;color:var(--text3);padding:1.5rem 0 0.75rem}
+
+@media(max-width:640px){
+  nav{padding:0 0.75rem}.nav-sub{display:none}
+  main{padding:0.75rem}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .week-grid{gap:0.25rem}
+  .day-dot{width:24px;height:24px;font-size:9px}
+  .two-col,.three-col{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="landing-card">
+    <div class="landing-brand">Health Tracker</div>
+    <div class="landing-sub">by DayDesk</div>
+    <p class="landing-tagline">Track your habits, mood, sleep, water, weight, diet and workouts. Everything syncs to your own Google Drive.</p>
+    <div class="landing-features">
+      <div class="lf"><div class="lf-icon">🔒</div><div class="lf-title">Your data, your Drive</div><div class="lf-desc">Stored in Google Sheets. We never see it.</div></div>
+      <div class="lf"><div class="lf-icon">📊</div><div class="lf-title">Weekly streaks</div><div class="lf-desc">Track progress over time.</div></div>
+      <div class="lf"><div class="lf-icon">🔗</div><div class="lf-title">DayDesk connected</div><div class="lf-desc">Snapshot feeds into your dashboard.</div></div>
+      <div class="lf"><div class="lf-icon">📱</div><div class="lf-title">Any device</div><div class="lf-desc">Phone or computer, same data.</div></div>
+    </div>
+    <button class="google-btn" onclick="signIn()">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+    <p class="landing-note">Data stored in your own Google Drive. Health Tracker never stores or accesses it.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav>
+    <div class="nav-brand">Health Tracker</div>
+    <div class="nav-sub">by DayDesk</div>
+    <div class="sync-pill"><div class="sdot" id="sdot"></div><span id="slbl">Ready</span></div>
+    <div class="uav" id="uav">?</div>
+    <button class="btn btn-sm" id="dark-toggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+    <button class="btn btn-sm btn-ghost" onclick="signOut()">Sign out</button>
+  </nav>
+  <main>
+    <div class="page-tabs">
+      <div class="page-tab active" id="tab-today" onclick="switchTab('today')">📋 Today</div>
+      <div class="page-tab" id="tab-weekly" onclick="switchTab('weekly')">📈 Weekly</div>
+    </div>
+
+    <!-- TODAY VIEW -->
+    <div id="view-today">
+      <!-- DATE NAV -->
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem">
+        <button class="btn btn-sm" onclick="changeDate(-1)">← Prev</button>
+        <div style="font-family:'DM Serif Display',serif;font-size:1.3rem;letter-spacing:-0.02em;flex:1;text-align:center" id="today-label">Today</div>
+        <button class="btn btn-sm" onclick="changeDate(1)" id="next-btn">Next →</button>
+      </div>
+
+      <!-- MOOD -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.6rem"><span class="card-label-icon">😊</span> Mood</div>
+        <div class="mood-row" id="mood-row">
+          <div class="mood-btn" onclick="setMood(1,this)" title="Rough">😞</div>
+          <div class="mood-btn" onclick="setMood(2,this)" title="Meh">😐</div>
+          <div class="mood-btn" onclick="setMood(3,this)" title="Okay">🙂</div>
+          <div class="mood-btn" onclick="setMood(4,this)" title="Good">😊</div>
+          <div class="mood-btn" onclick="setMood(5,this)" title="Great">😄</div>
+        </div>
+        <div class="saved-hint" id="mood-saved"></div>
+      </div>
+
+      <!-- SLEEP -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">😴</span> Sleep</div>
+        <div class="two-col">
+          <div>
+            <label>Hours slept</label>
+            <input type="number" id="sleep-hours" min="0" max="24" step="0.5" placeholder="7.5" oninput="autoSave('sleep')">
+          </div>
+          <div>
+            <label>Bedtime</label>
+            <input type="time" id="sleep-bedtime" oninput="autoSave('sleep')">
+          </div>
+        </div>
+        <div style="margin-top:0.6rem">
+          <label>Sleep quality</label>
+          <div class="sleep-quality">
+            <div class="sq-btn" onclick="setSleepQuality('poor',this)">Poor</div>
+            <div class="sq-btn" onclick="setSleepQuality('fair',this)">Fair</div>
+            <div class="sq-btn" onclick="setSleepQuality('good',this)">Good</div>
+            <div class="sq-btn" onclick="setSleepQuality('great',this)">Great</div>
+          </div>
+        </div>
+        <div class="saved-hint" id="sleep-saved"></div>
+      </div>
+
+      <!-- WATER -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-label"><span class="card-label-icon">💧</span> Water Intake</div>
+          <div style="font-size:12px;color:var(--text2)"><span id="water-count">0</span> / 8 glasses</div>
+        </div>
+        <div class="water-track" id="water-track"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:0.5rem">Tap a cup to log. Each cup = ~8oz / 240ml.</div>
+      </div>
+
+      <!-- WEIGHT -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">⚖️</span> Weight</div>
+        <div class="two-col">
+          <div>
+            <label>Weight (lbs)</label>
+            <input type="number" id="weight-val" min="50" max="500" step="0.1" placeholder="175.0" oninput="autoSave('weight')">
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="weight-unit" onchange="autoSave('weight')">
+              <option value="lbs">lbs</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+        </div>
+        <div class="saved-hint" id="weight-saved"></div>
+      </div>
+
+      <!-- DIET -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-label"><span class="card-label-icon">🥗</span> Diet Log</div>
+          <button class="btn btn-sm btn-primary" onclick="toggleDietForm()">+ Add</button>
+        </div>
+        <div id="diet-list"></div>
+        <div id="diet-form" style="display:none;margin-top:0.6rem;border-top:1px solid var(--border);padding-top:0.6rem">
+          <div class="three-col" style="margin-bottom:0.5rem">
+            <div>
+              <label>Meal</label>
+              <select id="diet-meal">
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Dinner</option>
+                <option>Snack</option>
+              </select>
+            </div>
+            <div>
+              <label>What you ate</label>
+              <input type="text" id="diet-text" placeholder="e.g. Oatmeal with berries">
+            </div>
+            <div>
+              <label>Calories (optional)</label>
+              <input type="number" id="diet-cal" placeholder="350">
+            </div>
+          </div>
+          <div style="display:flex;gap:0.4rem">
+            <button class="btn btn-primary btn-sm" onclick="addDietEntry()">Save</button>
+            <button class="btn btn-sm" onclick="toggleDietForm()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKOUT -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-label"><span class="card-label-icon">💪</span> Workout</div>
+          <button class="btn btn-sm btn-primary" onclick="toggleWorkoutForm()">+ Log</button>
+        </div>
+        <div id="workout-log-list"></div>
+        <div id="workout-form" style="display:none;margin-top:0.6rem;border-top:1px solid var(--border);padding-top:0.6rem">
+          <div class="two-col" style="margin-bottom:0.5rem">
+            <div>
+              <label>Type</label>
+              <select id="wk-type">
+                <option>Strength Training</option>
+                <option>Cardio</option>
+                <option>HIIT</option>
+                <option>Yoga / Stretching</option>
+                <option>Walking</option>
+                <option>Running</option>
+                <option>Cycling</option>
+                <option>Swimming</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label>Duration (min)</label>
+              <input type="number" id="wk-duration" placeholder="45" min="1">
+            </div>
+          </div>
+          <div style="margin-bottom:0.5rem">
+            <label>Notes (optional)</label>
+            <input type="text" id="wk-notes" placeholder="e.g. Chest & triceps, felt strong">
+          </div>
+          <div style="display:flex;gap:0.4rem">
+            <button class="btn btn-primary btn-sm" onclick="addWorkoutEntry()">Save</button>
+            <button class="btn btn-sm" onclick="toggleWorkoutForm()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HABITS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-label"><span class="card-label-icon">✅</span> Daily Habits</div>
+          <button class="btn btn-sm" onclick="toggleAddHabit()">+ Habit</button>
+        </div>
+        <div id="habit-list"></div>
+        <div class="add-habit-form" id="add-habit-form">
+          <input type="text" id="habit-input" placeholder="New habit name (e.g. Meditate)" style="flex:1;min-width:160px">
+          <button class="btn btn-primary btn-sm" onclick="addHabit()">Add</button>
+          <button class="btn btn-sm" onclick="toggleAddHabit()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- NOTES -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.6rem"><span class="card-label-icon">📝</span> Daily Notes</div>
+        <textarea id="daily-notes" style="width:100%;border:1px solid var(--border-med);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--surface);padding:0.55rem;resize:vertical;line-height:1.5;min-height:80px" placeholder="How are you feeling? Anything to note about today..." oninput="autoSave('notes')"></textarea>
+        <div class="saved-hint" id="notes-saved"></div>
+      </div>
+    </div>
+
+    <!-- WEEKLY VIEW -->
+    <div id="view-weekly" style="display:none">
+
+      <!-- STATS ROW -->
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <!-- WEEK OVERVIEW -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">📅</span> This Week at a Glance</div>
+        <div class="week-grid" id="week-grid"></div>
+        <div style="display:flex;gap:1rem;font-size:11px;color:var(--text3);margin-top:0.5rem">
+          <span>🟢 Full day logged</span>
+          <span>🌿 Partial</span>
+          <span>⬜ Not logged</span>
+        </div>
+      </div>
+
+      <!-- HABIT STREAKS -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">🔥</span> Habit Streaks</div>
+        <div id="streak-list"></div>
+      </div>
+
+      <!-- SLEEP CHART -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">😴</span> Sleep This Week</div>
+        <div id="sleep-chart"></div>
+      </div>
+
+      <!-- WEIGHT HISTORY -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">⚖️</span> Weight History</div>
+        <div class="weight-history" id="weight-history"></div>
+      </div>
+
+      <!-- WORKOUT SUMMARY -->
+      <div class="card">
+        <div class="card-label" style="margin-bottom:0.75rem"><span class="card-label-icon">💪</span> Workouts This Week</div>
+        <div id="weekly-workouts"></div>
+      </div>
+    </div>
+
+    <div class="footer-copy">© 2026 DayDesk Health Tracker. Your data lives in your Google Drive — not ours.</div>
+  </main>
+</div>
+
+<script>
+const CLIENT_ID='840231870401-b96o97u9njcuop1rdg0j2jjb84jhp1dn.apps.googleusercontent.com';
+const SCOPES='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile';
+
+let accessToken=null,sheetId=null,userProfile=null;
+let currentDate=todayKey();
+let logs={};// date -> {mood,sleep,water,weight,diet,workouts,notes,habits}
+let habits=[];// [{id,name}]
+let saveTimer=null;
+
+// ── HELPERS ──
+function todayKey(){return new Date().toISOString().split('T')[0];}
+function fmtDateLabel(d){
+  const today=todayKey();
+  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  const yKey=yesterday.toISOString().split('T')[0];
+  if(d===today)return'Today';
+  if(d===yKey)return'Yesterday';
+  return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+}
+function fmtShort(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function ls(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}}
+function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v));}
+function setSyncStatus(s,l){const d=document.getElementById('sdot'),lb=document.getElementById('slbl');if(d)d.className='sdot '+s;if(lb)lb.textContent=l;}
+function getLog(date){return logs[date]||(logs[date]={mood:0,sleep:{hours:'',bedtime:'',quality:''},water:0,weight:{val:'',unit:'lbs'},diet:[],workouts:[],notes:'',habits:{}});}
+
+// ── DARK MODE ──
+function toggleDark(){const isDark=document.documentElement.getAttribute('data-theme')==='dark';const t=isDark?'light':'dark';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ht_theme',t);const btn=document.getElementById('dark-toggle');if(btn)btn.textContent=t==='dark'?'☀️':'🌙';}
+function loadTheme(){const saved=localStorage.getItem('ht_theme')||'light';document.documentElement.setAttribute('data-theme',saved);const btn=document.getElementById('dark-toggle');if(btn)btn.textContent=saved==='dark'?'☀️':'🌙';}
+
+// ── AUTH ──
+function signIn(){const base=window.location.href.split('?')[0].split('#')[0];window.location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:base,response_type:'token',scope:SCOPES,prompt:'select_account'});}
+function signOut(){accessToken=null;['ht_token','ht_token_exp','ht_sheet_id'].forEach(k=>localStorage.removeItem(k));document.getElementById('app').style.display='none';document.getElementById('landing').style.display='flex';}
+function handleCallback(){const h=window.location.hash.substring(1);if(!h)return false;const p=new URLSearchParams(h);const t=p.get('access_token'),e=p.get('expires_in');if(!t)return false;accessToken=t;localStorage.setItem('ht_token',t);localStorage.setItem('ht_token_exp',String(Date.now()+parseInt(e)*1000));history.replaceState(null,'',window.location.pathname);return true;}
+function loadStoredToken(){const t=localStorage.getItem('ht_token'),e=localStorage.getItem('ht_token_exp');if(t&&e&&Date.now()<parseInt(e)){accessToken=t;return true;}return false;}
+
+// ── PROFILE ──
+async function loadProfile(){try{const r=await fetch('https://www.googleapis.com/oauth2/v1/userinfo',{headers:{'Authorization':'Bearer '+accessToken}});userProfile=await r.json();const av=document.getElementById('uav');if(av&&userProfile.given_name)av.textContent=userProfile.given_name.charAt(0).toUpperCase();}catch(e){console.error(e);}}
+
+// ── SHEETS ──
+async function sheetsReq(method,ep,body){const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets'+ep,{method,headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'Sheets error');}return r.json();}
+
+async function ensureTabs(){
+  const meta=await sheetsReq('GET','/'+sheetId+'?fields=sheets.properties.title');
+  const existing=new Set((meta.sheets||[]).map(s=>s.properties.title));
+  const required=[
+    {title:'DailyLog',headers:[['date','mood','sleepHours','sleepBedtime','sleepQuality','water','weightVal','weightUnit','notes']]},
+    {title:'Diet',headers:[['date','meal','food','calories']]},
+    {title:'Workouts',headers:[['date','type','duration','notes']]},
+    {title:'Habits',headers:[['id','name']]},
+    {title:'HabitLog',headers:[['date','habitId','done']]},
+  ];
+  const missing=required.filter(r=>!existing.has(r.title));
+  if(missing.length){
+    await sheetsReq('POST','/'+sheetId+':batchUpdate',{requests:missing.map(r=>({addSheet:{properties:{title:r.title}}}))});
+    for(const tab of missing)await sheetsReq('PUT','/'+sheetId+'/values/'+tab.title+'!A1?valueInputOption=RAW',{values:tab.headers});
+  }
+}
+
+async function findOrCreateSheet(){
+  sheetId=localStorage.getItem('ht_sheet_id');
+  if(sheetId){try{await sheetsReq('GET','/'+sheetId+'?fields=spreadsheetId');await ensureTabs();return;}catch{sheetId=null;localStorage.removeItem('ht_sheet_id');}}
+  const s=await fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='Health Tracker Data' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false")+'&fields=files(id)',{headers:{'Authorization':'Bearer '+accessToken}});
+  const sd=await s.json();
+  if(sd.files?.length){sheetId=sd.files[0].id;localStorage.setItem('ht_sheet_id',sheetId);await ensureTabs();return;}
+  const c=await sheetsReq('POST','',{properties:{title:'Health Tracker Data'},sheets:[{properties:{title:'DailyLog'}},{properties:{title:'Diet'}},{properties:{title:'Workouts'}},{properties:{title:'Habits'}},{properties:{title:'HabitLog'}}]});
+  sheetId=c.spreadsheetId;localStorage.setItem('ht_sheet_id',sheetId);
+  await sheetsReq('PUT','/'+sheetId+'/values/DailyLog!A1?valueInputOption=RAW',{values:[['date','mood','sleepHours','sleepBedtime','sleepQuality','water','weightVal','weightUnit','notes']]});
+  await sheetsReq('PUT','/'+sheetId+'/values/Diet!A1?valueInputOption=RAW',{values:[['date','meal','food','calories']]});
+  await sheetsReq('PUT','/'+sheetId+'/values/Workouts!A1?valueInputOption=RAW',{values:[['date','type','duration','notes']]});
+  await sheetsReq('PUT','/'+sheetId+'/values/Habits!A1?valueInputOption=RAW',{values:[['id','name']]});
+  await sheetsReq('PUT','/'+sheetId+'/values/HabitLog!A1?valueInputOption=RAW',{values:[['date','habitId','done']]});
+}
+
+async function loadAllData(){
+  setSyncStatus('syncing','Loading...');
+  try{
+    await findOrCreateSheet();
+    const[dlr,dr,wr,hr,hlr]=await Promise.all([
+      sheetsReq('GET','/'+sheetId+'/values/DailyLog!A2:I1000'),
+      sheetsReq('GET','/'+sheetId+'/values/Diet!A2:D1000'),
+      sheetsReq('GET','/'+sheetId+'/values/Workouts!A2:D1000'),
+      sheetsReq('GET','/'+sheetId+'/values/Habits!A2:B100'),
+      sheetsReq('GET','/'+sheetId+'/values/HabitLog!A2:C1000'),
+    ]);
+    // Parse daily logs
+    (dlr.values||[]).forEach(r=>{
+      if(!r[0])return;
+      const log=getLog(r[0]);
+      log.mood=parseInt(r[1])||0;
+      log.sleep={hours:r[2]||'',bedtime:r[3]||'',quality:r[4]||''};
+      log.water=parseInt(r[5])||0;
+      log.weight={val:r[6]||'',unit:r[7]||'lbs'};
+      log.notes=r[8]||'';
+    });
+    // Parse diet
+    (dr.values||[]).forEach(r=>{if(!r[0])return;const log=getLog(r[0]);log.diet=log.diet||[];log.diet.push({meal:r[1],food:r[2],calories:r[3]||''});});
+    // Parse workouts
+    (wr.values||[]).forEach(r=>{if(!r[0])return;const log=getLog(r[0]);log.workouts=log.workouts||[];log.workouts.push({type:r[1],duration:r[2],notes:r[3]||''});});
+    // Parse habits
+    habits=(hr.values||[]).map(r=>({id:r[0],name:r[1]})).filter(h=>h.id&&h.name);
+    // Parse habit log
+    (hlr.values||[]).forEach(r=>{if(!r[0])return;const log=getLog(r[0]);log.habits=log.habits||{};log.habits[r[1]]=r[2]==='true';});
+    setSyncStatus('synced','Synced');
+  }catch(e){setSyncStatus('error','Sync error');console.error(e);}
+}
+
+async function saveLog(date){
+  const log=getLog(date);
+  setSyncStatus('syncing','Saving...');
+  try{
+    // Upsert DailyLog row
+    const allRows=await sheetsReq('GET','/'+sheetId+'/values/DailyLog!A2:A1000');
+    const dates=(allRows.values||[]).map(r=>r[0]);
+    const rowIdx=dates.indexOf(date);
+    const row=[date,log.mood,log.sleep.hours,log.sleep.bedtime,log.sleep.quality,log.water,log.weight.val,log.weight.unit,log.notes];
+    if(rowIdx>=0){await sheetsReq('PUT','/'+sheetId+'/values/DailyLog!A'+(rowIdx+2)+':I'+(rowIdx+2)+'?valueInputOption=RAW',{values:[row]});}
+    else{await sheetsReq('POST','/'+sheetId+'/values/DailyLog!A:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});}
+    // Save diet for this date
+    const allDiet=await sheetsReq('GET','/'+sheetId+'/values/Diet!A2:D1000');
+    const dietRows=(allDiet.values||[]).filter(r=>r[0]!==date);
+    const newDiet=(log.diet||[]).map(d=>[date,d.meal,d.food,d.calories]);
+    await sheetsReq('PUT','/'+sheetId+'/values/Diet!A1:D1000?valueInputOption=RAW',{values:[['date','meal','food','calories'],...dietRows,...newDiet]});
+    // Save workouts for this date
+    const allWk=await sheetsReq('GET','/'+sheetId+'/values/Workouts!A2:D1000');
+    const wkRows=(allWk.values||[]).filter(r=>r[0]!==date);
+    const newWk=(log.workouts||[]).map(w=>[date,w.type,w.duration,w.notes]);
+    await sheetsReq('PUT','/'+sheetId+'/values/Workouts!A1:D1000?valueInputOption=RAW',{values:[['date','type','duration','notes'],...wkRows,...newWk]});
+    // Save habit log for this date
+    const allHl=await sheetsReq('GET','/'+sheetId+'/values/HabitLog!A2:C1000');
+    const hlRows=(allHl.values||[]).filter(r=>r[0]!==date);
+    const newHl=Object.entries(log.habits||{}).map(([id,done])=>[date,id,done]);
+    await sheetsReq('PUT','/'+sheetId+'/values/HabitLog!A1:C1000?valueInputOption=RAW',{values:[['date','habitId','done'],...hlRows,...newHl]});
+    setSyncStatus('synced','Synced');
+  }catch(e){setSyncStatus('error','Save error');console.error(e);}
+}
+
+async function saveHabits(){
+  try{await sheetsReq('PUT','/'+sheetId+'/values/Habits!A1:B100?valueInputOption=RAW',{values:[['id','name'],...habits.map(h=>[h.id,h.name])]});}catch(e){console.error(e);}
+}
+
+// ── AUTO SAVE ──
+function autoSave(type){
+  const log=getLog(currentDate);
+  if(type==='sleep'){log.sleep.hours=document.getElementById('sleep-hours')?.value||'';log.sleep.bedtime=document.getElementById('sleep-bedtime')?.value||'';}
+  if(type==='weight'){log.weight.val=document.getElementById('weight-val')?.value||'';log.weight.unit=document.getElementById('weight-unit')?.value||'lbs';}
+  if(type==='notes'){log.notes=document.getElementById('daily-notes')?.value||'';}
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1500);
+}
+
+// ── TAB SWITCHING ──
+function switchTab(tab){
+  document.getElementById('view-today').style.display=tab==='today'?'':'none';
+  document.getElementById('view-weekly').style.display=tab==='weekly'?'':'none';
+  document.getElementById('tab-today').classList.toggle('active',tab==='today');
+  document.getElementById('tab-weekly').classList.toggle('active',tab==='weekly');
+  if(tab==='weekly')renderWeekly();
+}
+
+// ── DATE NAV ──
+function changeDate(delta){
+  const d=new Date(currentDate+'T12:00:00');d.setDate(d.getDate()+delta);
+  currentDate=d.toISOString().split('T')[0];
+  const today=todayKey();
+  document.getElementById('next-btn').style.opacity=currentDate>=today?'0.4':'1';
+  document.getElementById('next-btn').disabled=currentDate>=today;
+  renderToday();
+}
+
+// ── RENDER TODAY ──
+function renderToday(){
+  document.getElementById('today-label').textContent=fmtDateLabel(currentDate);
+  const log=getLog(currentDate);
+  // Mood
+  document.querySelectorAll('.mood-btn').forEach((btn,i)=>{btn.classList.toggle('active',log.mood===i+1);});
+  // Sleep
+  const sh=document.getElementById('sleep-hours');if(sh)sh.value=log.sleep.hours||'';
+  const sb=document.getElementById('sleep-bedtime');if(sb)sb.value=log.sleep.bedtime||'';
+  document.querySelectorAll('.sq-btn').forEach(btn=>{btn.classList.toggle('active',btn.textContent.toLowerCase()===log.sleep.quality);});
+  // Water
+  renderWater();
+  // Weight
+  const wv=document.getElementById('weight-val');if(wv)wv.value=log.weight.val||'';
+  const wu=document.getElementById('weight-unit');if(wu)wu.value=log.weight.unit||'lbs';
+  // Diet
+  renderDietList();
+  // Workouts
+  renderWorkoutList();
+  // Habits
+  renderHabitList();
+  // Notes
+  const dn=document.getElementById('daily-notes');if(dn)dn.value=log.notes||'';
+}
+
+// ── MOOD ──
+function setMood(val,el){
+  const log=getLog(currentDate);log.mood=val;
+  document.querySelectorAll('.mood-btn').forEach((b,i)=>b.classList.toggle('active',i+1===val));
+  const h=document.getElementById('mood-saved');if(h){h.textContent='Saved';setTimeout(()=>h.textContent='',2000);}
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+
+// ── SLEEP QUALITY ──
+function setSleepQuality(val,el){
+  const log=getLog(currentDate);log.sleep.quality=val;
+  document.querySelectorAll('.sq-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===val));
+  const h=document.getElementById('sleep-saved');if(h){h.textContent='Saved';setTimeout(()=>h.textContent='',2000);}
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+
+// ── WATER ──
+function renderWater(){
+  const log=getLog(currentDate);const track=document.getElementById('water-track');if(!track)return;
+  const count=document.getElementById('water-count');if(count)count.textContent=log.water||0;
+  track.innerHTML=Array.from({length:8},(_,i)=>`<div class="water-cup ${(log.water||0)>i?'filled':''}" onclick="setWater(${i+1})" title="${i+1} glass${i!==0?'es':''}">💧</div>`).join('');
+}
+function setWater(n){
+  const log=getLog(currentDate);log.water=log.water===n?n-1:n;renderWater();
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+
+// ── DIET ──
+function renderDietList(){
+  const log=getLog(currentDate);const el=document.getElementById('diet-list');if(!el)return;
+  const diet=log.diet||[];
+  if(!diet.length){el.innerHTML='<div class="empty">No meals logged yet.</div>';return;}
+  const totalCal=diet.reduce((s,d)=>s+(parseInt(d.calories)||0),0);
+  el.innerHTML=diet.map((d,i)=>`<div class="diet-item"><div class="diet-meal">${d.meal}</div><div class="diet-text">${d.food}</div>${d.calories?`<div class="diet-cal">${d.calories} cal</div>`:''}<button class="btn btn-danger" onclick="removeDiet(${i})">✕</button></div>`).join('')+(totalCal?`<div style="text-align:right;font-size:11px;color:var(--text3);margin-top:0.4rem;padding-top:0.4rem;border-top:1px solid var(--border)">Total: <strong>${totalCal} cal</strong></div>`:'');
+}
+function toggleDietForm(){const f=document.getElementById('diet-form');if(f)f.style.display=f.style.display==='none'?'':'none';}
+function addDietEntry(){
+  const meal=document.getElementById('diet-meal')?.value;const food=document.getElementById('diet-text')?.value.trim();const cal=document.getElementById('diet-cal')?.value;
+  if(!food){alert('Enter what you ate.');return;}
+  const log=getLog(currentDate);log.diet=log.diet||[];log.diet.push({meal,food,calories:cal||''});
+  document.getElementById('diet-text').value='';document.getElementById('diet-cal').value='';toggleDietForm();renderDietList();
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+function removeDiet(i){const log=getLog(currentDate);log.diet.splice(i,1);renderDietList();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);}
+
+// ── WORKOUTS ──
+function renderWorkoutList(){
+  const log=getLog(currentDate);const el=document.getElementById('workout-log-list');if(!el)return;
+  const wk=log.workouts||[];
+  if(!wk.length){el.innerHTML='<div class="empty">No workouts logged yet.</div>';return;}
+  el.innerHTML=wk.map((w,i)=>`<div class="diet-item"><div class="diet-meal">${w.type}</div><div class="diet-text">${w.notes||w.type}</div><div class="diet-cal">${w.duration} min</div><button class="btn btn-danger" onclick="removeWorkout(${i})">✕</button></div>`).join('');
+}
+function toggleWorkoutForm(){const f=document.getElementById('workout-form');if(f)f.style.display=f.style.display==='none'?'':'none';}
+function addWorkoutEntry(){
+  const type=document.getElementById('wk-type')?.value;const dur=document.getElementById('wk-duration')?.value;const notes=document.getElementById('wk-notes')?.value.trim();
+  if(!dur){alert('Enter workout duration.');return;}
+  const log=getLog(currentDate);log.workouts=log.workouts||[];log.workouts.push({type,duration:dur,notes});
+  document.getElementById('wk-duration').value='';document.getElementById('wk-notes').value='';toggleWorkoutForm();renderWorkoutList();
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+function removeWorkout(i){const log=getLog(currentDate);log.workouts.splice(i,1);renderWorkoutList();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);}
+
+// ── HABITS ──
+function renderHabitList(){
+  const log=getLog(currentDate);const el=document.getElementById('habit-list');if(!el)return;
+  if(!habits.length){el.innerHTML='<div class="empty">No habits added yet. Click + Habit to add one.</div>';return;}
+  el.innerHTML=habits.map(h=>{
+    const done=log.habits?.[h.id]||false;
+    const streak=calcStreak(h.id);
+    return`<div class="habit-row"><div class="habit-check ${done?'done':''}" onclick="toggleHabit('${h.id}')"></div><div class="habit-name">${h.name}</div>${streak>1?`<div class="habit-streak">🔥 ${streak} day streak</div>`:''}<button class="btn btn-danger btn-sm" onclick="removeHabit('${h.id}')">✕</button></div>`;
+  }).join('');
+}
+function calcStreak(habitId){
+  let streak=0;const d=new Date(todayKey()+'T12:00:00');
+  for(let i=0;i<365;i++){
+    const key=d.toISOString().split('T')[0];
+    if(logs[key]?.habits?.[habitId])streak++;else break;
+    d.setDate(d.getDate()-1);
+  }return streak;
+}
+function toggleHabit(id){
+  const log=getLog(currentDate);log.habits=log.habits||{};log.habits[id]=!log.habits[id];
+  renderHabitList();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
+}
+function toggleAddHabit(){const f=document.getElementById('add-habit-form');if(f)f.style.display=f.style.display==='flex'?'none':'flex';}
+async function addHabit(){
+  const name=document.getElementById('habit-input')?.value.trim();if(!name)return;
+  const id='h_'+Date.now();habits.push({id,name});
+  document.getElementById('habit-input').value='';toggleAddHabit();renderHabitList();await saveHabits();
+}
+async function removeHabit(id){
+  if(!confirm('Remove this habit? Your history will be kept.'))return;
+  habits=habits.filter(h=>h.id!==id);renderHabitList();await saveHabits();
+}
+
+// ── WEEKLY VIEW ──
+function renderWeekly(){
+  renderStatsGrid();renderWeekGrid();renderStreaks();renderSleepChart();renderWeightHistory();renderWeeklyWorkouts();
+}
+
+function getLast7(){const days=[];const d=new Date(todayKey()+'T12:00:00');for(let i=6;i>=0;i--){const dd=new Date(d);dd.setDate(dd.getDate()-i);days.push(dd.toISOString().split('T')[0]);}return days;}
+
+function renderStatsGrid(){
+  const el=document.getElementById('stats-grid');if(!el)return;
+  const days=getLast7();
+  const avgMood=days.filter(d=>logs[d]?.mood>0).reduce((s,d,_,a)=>s+(logs[d].mood/a.length),0);
+  const avgSleep=days.filter(d=>parseFloat(logs[d]?.sleep?.hours)>0).reduce((s,d,_,a)=>s+(parseFloat(logs[d].sleep.hours)/a.length),0);
+  const totalWater=days.reduce((s,d)=>s+(logs[d]?.water||0),0);
+  const workoutDays=days.filter(d=>(logs[d]?.workouts||[]).length>0).length;
+  const moodEmojis=['','😞','😐','🙂','😊','😄'];
+  el.innerHTML=`
+    <div class="stat-card"><div class="stat-val">${avgMood?moodEmojis[Math.round(avgMood)]:'—'}</div><div class="stat-label">Avg Mood</div><div class="stat-sub">${avgMood?avgMood.toFixed(1)+'/5':'No data'}</div></div>
+    <div class="stat-card"><div class="stat-val">${avgSleep?avgSleep.toFixed(1):'—'}</div><div class="stat-label">Avg Sleep</div><div class="stat-sub">${avgSleep?'hrs / night':'No data'}</div></div>
+    <div class="stat-card"><div class="stat-val">${totalWater}</div><div class="stat-label">Total Water</div><div class="stat-sub">${totalWater} glasses this week</div></div>
+    <div class="stat-card"><div class="stat-val">${workoutDays}</div><div class="stat-label">Workouts</div><div class="stat-sub">days active this week</div></div>`;
+}
+
+function renderWeekGrid(){
+  const el=document.getElementById('week-grid');if(!el)return;
+  const days=getLast7();const today=todayKey();
+  const moodEmojis=['','😞','😐','🙂','😊','😄'];
+  el.innerHTML=days.map(d=>{
+    const log=logs[d];
+    const hasData=log&&(log.mood||log.sleep?.hours||log.water||log.weight?.val);
+    const isFull=log&&log.mood&&log.sleep?.hours&&log.water>=6;
+    const cls=!hasData?'empty':isFull?'full':'partial';
+    const habitsTotal=habits.length;const habitsDone=habits.filter(h=>log?.habits?.[h.id]).length;
+    const pct=habitsTotal?Math.round(habitsDone/habitsTotal*100):0;
+    return`<div class="day-col">
+      <div class="day-label">${new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</div>
+      <div class="day-dot ${cls} ${d===today?'today':''}">${isFull?'✓':hasData?pct+'%':''}</div>
+      <div class="day-mood">${log?.mood?moodEmojis[log.mood]:''}</div>
+      <div class="day-sleep">${log?.sleep?.hours?log.sleep.hours+'h':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStreaks(){
+  const el=document.getElementById('streak-list');if(!el)return;
+  if(!habits.length){el.innerHTML='<div class="empty">No habits added yet.</div>';return;}
+  el.innerHTML=habits.map(h=>{
+    const streak=calcStreak(h.id);
+    const days=getLast7();const done=days.filter(d=>logs[d]?.habits?.[h.id]).length;
+    const pct=Math.round(done/7*100);
+    return`<div style="display:flex;align-items:center;gap:0.75rem;padding:0.4rem 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;font-size:13px;font-weight:500">${h.name}</div>
+      <div style="font-size:11px;color:var(--text3)">${done}/7 days</div>
+      <div style="width:80px;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--accent);border-radius:99px"></div></div>
+      ${streak>0?`<div style="font-size:12px;color:var(--warn);font-weight:600;min-width:50px">🔥 ${streak}d</div>`:`<div style="min-width:50px"></div>`}
+    </div>`;
+  }).join('');
+}
+
+function renderSleepChart(){
+  const el=document.getElementById('sleep-chart');if(!el)return;
+  const days=getLast7();const max=9;
+  const qualityColors={'great':'#2d5a3d','good':'#4a8c5f','fair':'#b8860b','poor':'#c0392b'};
+  el.innerHTML=`<div style="display:flex;gap:0.4rem;align-items:flex-end;height:80px;margin-bottom:0.4rem">${days.map(d=>{
+    const h=parseFloat(logs[d]?.sleep?.hours)||0;const q=logs[d]?.sleep?.quality||'';const pct=Math.min(h/max*100,100);const color=qualityColors[q]||'var(--surface2)';
+    return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div style="font-size:9px;color:var(--text3)">${h||''}</div>
+      <div style="width:100%;border-radius:3px 3px 0 0;background:${h?color:'var(--surface2)'};height:${Math.max(pct,4)}%" title="${h}h ${q}"></div>
+    </div>`;}).join('')}</div>
+  <div style="display:flex;gap:0.4rem">${days.map(d=>`<div style="flex:1;text-align:center;font-size:9px;color:var(--text3)">${new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</div>`).join('')}</div>
+  <div style="display:flex;gap:0.75rem;margin-top:0.5rem;font-size:10px;color:var(--text3)"><span style="color:#2d5a3d">■ Great</span><span style="color:#4a8c5f">■ Good</span><span style="color:#b8860b">■ Fair</span><span style="color:#c0392b">■ Poor</span></div>`;
+}
+
+function renderWeightHistory(){
+  const el=document.getElementById('weight-history');if(!el)return;
+  const entries=Object.entries(logs).filter(([d,l])=>l.weight?.val).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10);
+  if(!entries.length){el.innerHTML='<div class="empty">No weight entries yet.</div>';return;}
+  const vals=entries.map(([,l])=>parseFloat(l.weight.val));const min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;
+  el.innerHTML=entries.map(([d,l],i)=>{
+    const v=parseFloat(l.weight.val);const pct=((v-min)/range)*100;const prev=entries[i+1]?parseFloat(entries[i+1][1].weight.val):null;
+    const diff=prev?v-prev:null;const diffStr=diff?`${diff>0?'+':''}${diff.toFixed(1)}`:'';const diffColor=diff?diff<0?'var(--accent)':'var(--danger)':'var(--text3)';
+    return`<div class="weight-entry"><div class="weight-date">${fmtShort(d)}</div><div class="weight-val">${v} ${l.weight.unit||'lbs'}</div><div class="weight-bar"><div class="weight-fill" style="width:${pct}%"></div></div><div class="weight-diff" style="color:${diffColor}">${diffStr}</div></div>`;
+  }).join('');
+}
+
+function renderWeeklyWorkouts(){
+  const el=document.getElementById('weekly-workouts');if(!el)return;
+  const days=getLast7();const allWorkouts=days.flatMap(d=>(logs[d]?.workouts||[]).map(w=>({...w,date:d})));
+  if(!allWorkouts.length){el.innerHTML='<div class="empty">No workouts logged this week.</div>';return;}
+  const totalMin=allWorkouts.reduce((s,w)=>s+parseInt(w.duration||0),0);
+  el.innerHTML=`<div style="font-size:12px;color:var(--text2);margin-bottom:0.5rem">${allWorkouts.length} session${allWorkouts.length!==1?'s':''} · ${totalMin} min total</div>`+allWorkouts.map(w=>`<div class="diet-item"><div class="diet-meal">${new Date(w.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})}</div><div class="diet-text">${w.type}${w.notes?' — '+w.notes:''}</div><div class="diet-cal">${w.duration} min</div></div>`).join('');
+}
+
+// ── SHOW APP ──
+function showApp(){
+  document.getElementById('landing').style.display='none';
+  document.getElementById('app').style.display='block';
+  if(userProfile?.given_name){const av=document.getElementById('uav');if(av)av.textContent=userProfile.given_name.charAt(0).toUpperCase();}
+  currentDate=todayKey();
+  renderToday();
+}
+
+// ── INIT ──
+async function init(){
+  loadTheme();
+  const fromCallback=handleCallback();const hasToken=fromCallback||loadStoredToken();if(!hasToken)return;
+  document.getElementById('landing').style.display='none';
+  await loadProfile();
+  await loadAllData();
+  showApp();
+}
+init();
+</script>
+</body>
+</html>
