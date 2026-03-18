@@ -152,6 +152,20 @@ label{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:upperc
 .saved-hint{font-size:10px;color:var(--accent);height:14px;margin-top:0.2rem}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem}
 .three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.6rem}
+/* WORKOUT CHAT */
+.wk-msg{display:flex;flex-direction:column;gap:2px;max-width:85%}
+.wk-msg.user{align-self:flex-end;align-items:flex-end}
+.wk-msg.ai{align-self:flex-start;align-items:flex-start}
+.wk-bubble{padding:0.55rem 0.75rem;border-radius:10px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.wk-msg.user .wk-bubble{background:var(--accent);color:white;border-bottom-right-radius:3px}
+.wk-msg.ai .wk-bubble{background:var(--surface2);color:var(--text);border-bottom-left-radius:3px}
+.wk-msg-time{font-size:10px;color:var(--text3)}
+.wk-typing{display:flex;gap:4px;align-items:center;padding:0.55rem 0.75rem;background:var(--surface2);border-radius:10px;border-bottom-left-radius:3px;width:fit-content}
+.wk-typing span{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:wkbounce 1.2s infinite}
+.wk-typing span:nth-child(2){animation-delay:0.2s}
+.wk-typing span:nth-child(3){animation-delay:0.4s}
+@keyframes wkbounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
 .footer-copy{text-align:center;font-size:11px;color:var(--text3);padding:1.5rem 0 0.75rem}
 
 @media(max-width:640px){
@@ -312,41 +326,40 @@ label{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:upperc
         </div>
       </div>
 
-      <!-- WORKOUT -->
+      <!-- WORKOUT AI TRAINER -->
       <div class="card">
         <div class="card-head">
-          <div class="card-label"><span class="card-label-icon">💪</span> Workout</div>
-          <button class="btn btn-sm btn-primary" onclick="toggleWorkoutForm()">+ Log</button>
+          <div class="card-label"><span class="card-label-icon">💪</span> AI Workout Trainer</div>
+          <div style="display:flex;gap:0.4rem;align-items:center">
+            <span id="wk-logged-badge" style="display:none;font-size:10px;color:var(--accent);font-weight:600">Logged ✓</span>
+            <button class="btn btn-sm" onclick="clearWorkoutChat()" title="Start over">↺ Reset</button>
+          </div>
         </div>
-        <div id="workout-log-list"></div>
-        <div id="workout-form" style="display:none;margin-top:0.6rem;border-top:1px solid var(--border);padding-top:0.6rem">
-          <div class="two-col" style="margin-bottom:0.5rem">
-            <div>
-              <label>Type</label>
-              <select id="wk-type">
-                <option>Strength Training</option>
-                <option>Cardio</option>
-                <option>HIIT</option>
-                <option>Yoga / Stretching</option>
-                <option>Walking</option>
-                <option>Running</option>
-                <option>Cycling</option>
-                <option>Swimming</option>
-                <option>Other</option>
-              </select>
-            </div>
-            <div>
-              <label>Duration (min)</label>
-              <input type="number" id="wk-duration" placeholder="45" min="1">
-            </div>
-          </div>
-          <div style="margin-bottom:0.5rem">
-            <label>Notes (optional)</label>
-            <input type="text" id="wk-notes" placeholder="e.g. Chest & triceps, felt strong">
-          </div>
-          <div style="display:flex;gap:0.4rem">
-            <button class="btn btn-primary btn-sm" onclick="addWorkoutEntry()">Save</button>
-            <button class="btn btn-sm" onclick="toggleWorkoutForm()">Cancel</button>
+        <!-- Logged workouts -->
+        <div id="workout-log-list" style="margin-bottom:0.6rem"></div>
+        <!-- Chat window -->
+        <div id="wk-chat" style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:0.6rem;max-height:340px;overflow-y:auto;padding-right:2px"></div>
+        <!-- Input row -->
+        <div style="display:flex;gap:0.4rem">
+          <input type="text" id="wk-input" placeholder="Tell me your goal, time, location, soreness..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendWorkoutMsg();}" style="flex:1;font-size:13px">
+          <button class="btn btn-primary btn-sm" onclick="sendWorkoutMsg()" id="wk-send-btn">Send</button>
+        </div>
+        <!-- Save plan button -- appears after AI responds with a plan -->
+        <div id="wk-save-row" style="display:none;margin-top:0.6rem;padding-top:0.6rem;border-top:1px solid var(--border)">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:0.5rem">Happy with this plan? Save it to today's log.</div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+            <select id="wk-save-type" style="flex:1;min-width:140px;font-size:12px">
+              <option>Strength Training</option>
+              <option>Cardio</option>
+              <option>HIIT</option>
+              <option>Yoga / Stretching</option>
+              <option>Walking</option>
+              <option>Running</option>
+              <option>Full Body</option>
+              <option>Other</option>
+            </select>
+            <input type="number" id="wk-save-duration" placeholder="Duration (min)" style="width:130px;font-size:12px" min="1">
+            <button class="btn btn-primary btn-sm" onclick="saveAIWorkout()">Save to Log</button>
           </div>
         </div>
       </div>
@@ -658,21 +671,110 @@ function addDietEntry(){
 }
 function removeDiet(i){const log=getLog(currentDate);log.diet.splice(i,1);renderDietList();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);}
 
-// ── WORKOUTS ──
+// ── AI WORKOUT TRAINER ──
+const WORKER_URL='https://daydesk-ai-proxy-2.zeke-montgomery.workers.dev';
+let wkChatHistory=[];
+let lastAIPlan='';
+
+const WK_SYSTEM=`You are a personal fitness trainer built into the DayDesk Health Tracker. Your job is to build personalized daily workout plans for the user based on what they tell you.
+
+When the user describes their situation (time available, location, muscle soreness, fitness level, goals, equipment), respond with a clear, structured workout plan they can follow right now.
+
+Format workout plans like this:
+**[Workout Name]** (~X min)
+
+**Warm-Up** (5 min)
+• [Exercise] — [duration/reps]
+
+**Main Workout**
+• [Exercise] — [sets x reps] · rest [time]
+
+**Cool-Down**
+• [Exercise] — [duration]
+
+Keep plans realistic and safe. Ask follow-up questions if you need more info. Be encouraging but concise. If they mention an injury or soreness, always work around it. After delivering a plan, tell them they can save it to their log using the button below.`;
+
 function renderWorkoutList(){
   const log=getLog(currentDate);const el=document.getElementById('workout-log-list');if(!el)return;
   const wk=log.workouts||[];
-  if(!wk.length){el.innerHTML='<div class="empty">No workouts logged yet.</div>';return;}
-  el.innerHTML=wk.map((w,i)=>`<div class="diet-item"><div class="diet-meal">${w.type}</div><div class="diet-text">${w.notes||w.type}</div><div class="diet-cal">${w.duration} min</div><button class="btn btn-danger" onclick="removeWorkout(${i})">✕</button></div>`).join('');
+  if(!wk.length){el.innerHTML='';return;}
+  el.innerHTML=`<div style="margin-bottom:0.5rem">`+wk.map((w,i)=>`<div class="diet-item"><div class="diet-meal">${w.type}</div><div class="diet-text">${w.notes||w.type}</div><div class="diet-cal">${w.duration} min</div><button class="btn btn-danger" onclick="removeWorkout(${i})">✕</button></div>`).join('')+`</div>`;
+  const badge=document.getElementById('wk-logged-badge');if(badge)badge.style.display='';
 }
-function toggleWorkoutForm(){const f=document.getElementById('workout-form');if(f)f.style.display=f.style.display==='none'?'':'none';}
-function addWorkoutEntry(){
-  const type=document.getElementById('wk-type')?.value;const dur=document.getElementById('wk-duration')?.value;const notes=document.getElementById('wk-notes')?.value.trim();
-  if(!dur){alert('Enter workout duration.');return;}
-  const log=getLog(currentDate);log.workouts=log.workouts||[];log.workouts.push({type,duration:dur,notes});
-  document.getElementById('wk-duration').value='';document.getElementById('wk-notes').value='';toggleWorkoutForm();renderWorkoutList();
+function removeWorkout(i){const log=getLog(currentDate);log.workouts.splice(i,1);renderWorkoutList();if(!log.workouts.length){const b=document.getElementById('wk-logged-badge');if(b)b.style.display='none';}clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);}
+
+function addChatMsg(role,text){
+  const chat=document.getElementById('wk-chat');if(!chat)return;
+  const now=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const div=document.createElement('div');div.className=`wk-msg ${role}`;
+  div.innerHTML=`<div class="wk-bubble">${text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div><div class="wk-msg-time">${role==='user'?'You':'AI Trainer'} · ${now}</div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+
+function showTyping(){
+  const chat=document.getElementById('wk-chat');if(!chat)return;
+  const div=document.createElement('div');div.id='wk-typing';div.className='wk-msg ai';
+  div.innerHTML=`<div class="wk-typing"><span></span><span></span><span></span></div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function hideTyping(){const el=document.getElementById('wk-typing');if(el)el.remove();}
+
+async function sendWorkoutMsg(){
+  const inp=document.getElementById('wk-input');const text=inp?.value.trim();if(!text)return;
+  inp.value='';
+  // Init chat with greeting if empty
+  if(!wkChatHistory.length){
+    addChatMsg('ai','Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.');
+    wkChatHistory.push({role:'assistant',content:'Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.'});
+  }
+  addChatMsg('user',text);
+  wkChatHistory.push({role:'user',content:text});
+  const btn=document.getElementById('wk-send-btn');if(btn){btn.disabled=true;btn.textContent='...';}
+  showTyping();
+  try{
+    const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:WK_SYSTEM,messages:wkChatHistory})});
+    const d=await r.json();
+    hideTyping();
+    const reply=d.content?.[0]?.text||'Sorry, I had trouble responding. Try again.';
+    addChatMsg('ai',reply);
+    wkChatHistory.push({role:'assistant',content:reply});
+    lastAIPlan=reply;
+    // Show save button if reply looks like a plan
+    if(reply.includes('Warm-Up')||reply.includes('Main Workout')||reply.includes('sets x')||reply.includes('reps')){
+      document.getElementById('wk-save-row').style.display='';
+    }
+  }catch(e){
+    hideTyping();addChatMsg('ai','Couldn\'t reach the AI trainer. Check your connection and try again.');
+  }finally{
+    const btn=document.getElementById('wk-send-btn');if(btn){btn.disabled=false;btn.textContent='Send';}
+  }
+}
+
+function saveAIWorkout(){
+  const type=document.getElementById('wk-save-type')?.value||'Workout';
+  const dur=document.getElementById('wk-save-duration')?.value;
+  if(!dur){alert('Enter the duration in minutes.');return;}
+  const log=getLog(currentDate);log.workouts=log.workouts||[];
+  log.workouts.push({type,duration:dur,notes:'AI-generated plan'});
+  renderWorkoutList();
+  document.getElementById('wk-save-row').style.display='none';
+  addChatMsg('ai',`Saved! ${type} (${dur} min) logged for today. Great work 💪`);
   clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);
 }
+
+function clearWorkoutChat(){
+  wkChatHistory=[];lastAIPlan='';
+  const chat=document.getElementById('wk-chat');if(chat)chat.innerHTML='';
+  document.getElementById('wk-save-row').style.display='none';
+  // Show greeting
+  setTimeout(()=>{
+    addChatMsg('ai','Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.');
+    wkChatHistory.push({role:'assistant',content:'Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.'});
+  },100);
+}
+
+function toggleWorkoutForm(){}
+function addWorkoutEntry(){}
 function removeWorkout(i){const log=getLog(currentDate);log.workouts.splice(i,1);renderWorkoutList();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveLog(currentDate),1000);}
 
 // ── HABITS ──
@@ -807,6 +909,13 @@ function showApp(){
   if(userProfile?.given_name){const av=document.getElementById('uav');if(av)av.textContent=userProfile.given_name.charAt(0).toUpperCase();}
   currentDate=todayKey();
   renderToday();
+  // Init workout chat greeting
+  setTimeout(()=>{
+    if(!wkChatHistory.length){
+      addChatMsg('ai','Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.');
+      wkChatHistory.push({role:'assistant',content:'Hey! I\'m your AI trainer. Tell me what you\'re working with today -- how much time do you have, are you at home or the gym, any soreness or injuries? I\'ll build you a plan right now.'});
+    }
+  },500);
 }
 
 // ── INIT ──
